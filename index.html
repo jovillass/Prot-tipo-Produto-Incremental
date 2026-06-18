@@ -1,0 +1,2822 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Métricas — Viva Engenharia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --primary: #FFD600;
+    --primary-soft: rgba(255, 214, 0, 0.1);
+    --primary-dim: rgba(255, 214, 0, 0.25);
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface-2: #1c1c1c;
+    --surface-3: #242424;
+    --border: rgba(255, 255, 255, 0.06);
+    --border-2: rgba(255, 255, 255, 0.12);
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --text-faint: #555;
+    --green: #4ade80;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --orange: #fb923c;
+    --sidebar-w: 260px;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============ SIDEBAR ============ */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    overflow-y: auto;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 4px; }
+
+  .brand {
+    padding: 24px 22px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  .brand-handle {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--primary);
+    margin-top: 4px;
+  }
+
+  /* TIMELINE DE MESES */
+  .month-timeline {
+    padding: 18px 22px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .month-timeline-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .month-chips { display: flex; flex-direction: column; gap: 2px; }
+  .month-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: var(--font-body);
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: left;
+    width: 100%;
+  }
+  .month-chip:hover { background: var(--surface-2); color: var(--text); }
+  .month-chip.active {
+    background: var(--primary-soft);
+    border-color: var(--primary-dim);
+    color: var(--primary);
+  }
+  .month-chip-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    background: var(--surface-3);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .month-chip.active .month-chip-num {
+    color: var(--primary);
+    background: rgba(0,0,0,0.3);
+  }
+
+  /* NAV */
+  nav { padding: 14px 0; flex: 1; }
+  .nav-section-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--text-faint);
+    padding: 12px 22px 6px;
+    text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 22px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-family: var(--font-body);
+    font-weight: 400;
+    border-left: 2px solid transparent;
+    transition: all 0.12s ease;
+    text-decoration: none;
+    user-select: none;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.025); }
+  .nav-item.active {
+    color: var(--primary);
+    background: var(--primary-soft);
+    border-left-color: var(--primary);
+  }
+  .nav-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    width: 18px;
+  }
+  .nav-item.active .nav-num { color: var(--primary); }
+  .nav-text { flex: 1; }
+
+  .sidebar-footer {
+    padding: 14px 22px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sidebar-footer-text {
+    font-size: 10px;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+  }
+  .editor-btn {
+    background: transparent;
+    border: 1px solid var(--border-2);
+    color: var(--text-muted);
+    width: 30px; height: 30px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .editor-btn:hover { color: var(--primary); border-color: var(--primary-dim); }
+  .editor-btn svg { width: 14px; height: 14px; }
+
+  /* ============ MAIN ============ */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    min-height: 100vh;
+    padding: 40px 44px 80px;
+    max-width: 1200px;
+  }
+  .section { display: none; animation: fadeIn 0.22s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .page-header { margin-bottom: 32px; }
+  .page-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--primary);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.05;
+    letter-spacing: -1px;
+  }
+  .page-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 10px;
+    max-width: 640px;
+  }
+
+  /* ============ KPI GRID ============ */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 18px 18px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 32px;
+    height: 2px;
+    background: var(--primary);
+  }
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 12px;
+  }
+  .kpi-value {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+  .kpi-value.small { font-size: 22px; }
+  .kpi-unit {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-left: 3px;
+    font-weight: 400;
+  }
+  .kpi-delta {
+    font-size: 11px;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+  }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--red); }
+  .kpi-delta.neutral { color: var(--text-faint); }
+
+  /* ============ CARDS ============ */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title-extra {
+    font-family: var(--font-body);
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-faint);
+    font-size: 11px;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+
+  /* ============ CHARTS ============ */
+  .chart-wrap { position: relative; width: 100%; height: 260px; }
+  .chart-wrap-sm { position: relative; width: 100%; height: 200px; }
+  .chart-wrap-lg { position: relative; width: 100%; height: 320px; }
+
+  /* ============ ANÁLISE / TEXTOS ============ */
+  .analysis {
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 14px;
+    border-left: 2px solid var(--primary);
+  }
+  .analysis-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+  }
+  .analysis-text {
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  /* ============ EXECUTIVE SUMMARY ============ */
+  .exec-summary {
+    background: linear-gradient(180deg, var(--primary-soft) 0%, transparent 100%);
+    border: 1px solid var(--primary-dim);
+    border-radius: 12px;
+    padding: 26px;
+    margin-bottom: 24px;
+  }
+  .exec-summary-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+  .exec-summary-text {
+    font-size: 14.5px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  /* ============ TOP POSTS ============ */
+  .top-post {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: 32px 1fr repeat(4, minmax(70px, 1fr));
+    gap: 12px;
+    align-items: center;
+  }
+  .top-post-rank {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1;
+  }
+  .top-post-alcance {
+    display: flex;
+    flex-direction: column;
+  }
+  .top-post-alcance-num {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .top-post-alcance-lbl {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+  .top-post-metric {
+    text-align: center;
+  }
+  .top-post-metric-num {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .top-post-metric-lbl {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+  .top-post.destaque {
+    border-color: var(--primary-dim);
+    background: var(--primary-soft);
+  }
+  .top-post.destaque .top-post-rank { color: var(--primary); }
+
+  /* ============ CAMPANHAS ============ */
+  .campaign-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 10px;
+  }
+  .campaign-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .campaign-name {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .campaign-obj {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+  .campaign-tag {
+    background: var(--surface-3);
+    color: var(--text-muted);
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .campaign-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 16px;
+  }
+  .campaign-metric { }
+  .campaign-metric-lbl {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .campaign-metric-val {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+  .campaign-metric-val.dim { color: var(--text-faint); font-size: 14px; }
+
+  /* ============ DIRECIONAMENTOS 5W2H ============ */
+  .direcionamento {
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 14px;
+  }
+  .direcionamento-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .w5h2-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .w5h2-item {
+    background: var(--surface-2);
+    border-radius: 7px;
+    padding: 12px 14px;
+  }
+  .w5h2-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--primary);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .w5h2-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ============ AUDIÊNCIA SPLIT ============ */
+  .split-bar {
+    height: 12px;
+    background: var(--surface-3);
+    border-radius: 7px;
+    overflow: hidden;
+    display: flex;
+    margin-top: 8px;
+  }
+  .split-bar-seg {
+    height: 100%;
+    transition: width 0.8s ease;
+  }
+  .split-bar-seg.followers { background: var(--primary); }
+  .split-bar-seg.non-followers { background: var(--blue); }
+
+  .split-legend {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .split-legend-item { display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
+  .split-dot { width: 8px; height: 8px; border-radius: 2px; }
+  .split-val { color: var(--text); font-family: var(--font-mono); font-weight: 500; }
+
+  /* ============ ENGAJAMENTO GRID ============ */
+  .engagement-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+  }
+  .engagement-row:last-child { border-bottom: none; }
+  .engagement-row-lbl { font-size: 13px; color: var(--text-muted); }
+  .engagement-row-val { font-family: var(--font-mono); font-size: 14px; color: var(--text); font-weight: 500; }
+  .engagement-row-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
+
+  /* ============ CONCLUSÃO / ASSINATURAS ============ */
+  .signatures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-top: 28px;
+  }
+  .signature-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .signature-name {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .signature-role {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .signature-email {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ============ EMPTY / NO DATA ============ */
+  .no-data {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-faint);
+    font-size: 13px;
+    font-style: italic;
+  }
+  .metric-na { color: var(--text-faint); font-style: italic; }
+
+  /* ============ EDITOR MODAL ============ */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(6px);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border-2);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 880px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 22px;
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { background: var(--surface-2); color: var(--text); }
+  .modal-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+  }
+  .modal-tab {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .modal-tab:hover { color: var(--text); }
+  .modal-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .modal-body::-webkit-scrollbar { width: 6px; }
+  .modal-body::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 4px; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* ============ FORMS ============ */
+  .form-group { margin-bottom: 14px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .form-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .form-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .form-input, .form-textarea, .form-select {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border-2);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 7px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--primary); }
+  .form-textarea { resize: vertical; min-height: 70px; font-family: var(--font-body); line-height: 1.5; }
+  .form-input[type=color] { padding: 4px; height: 38px; cursor: pointer; }
+  .form-input[type=number] { font-family: var(--font-mono); }
+
+  .form-section {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .form-section-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border-2);
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { border-color: var(--border-2); background: var(--surface-3); }
+  .btn-primary {
+    background: var(--primary);
+    color: #111;
+    border: none;
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--primary); filter: brightness(1.1); }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+  }
+  .btn-ghost:hover { color: var(--text); }
+  .btn-danger { color: var(--red); border-color: rgba(248,113,113,0.3); }
+  .btn-danger:hover { background: rgba(248,113,113,0.1); border-color: var(--red); }
+  .btn-small { padding: 5px 10px; font-size: 11px; }
+
+  /* PASSWORD GATE */
+  .pwd-gate {
+    text-align: center;
+    padding: 30px 20px;
+  }
+  .pwd-gate-icon {
+    font-size: 32px;
+    margin-bottom: 14px;
+    opacity: 0.6;
+  }
+  .pwd-gate-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .pwd-gate-sub {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .pwd-gate-input {
+    max-width: 280px;
+    margin: 0 auto 14px;
+  }
+  .pwd-gate-err {
+    color: var(--red);
+    font-size: 12px;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    min-height: 16px;
+  }
+
+  /* MONTH LIST IN EDITOR */
+  .editor-month-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .editor-month-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .editor-month-item:hover { border-color: var(--border-2); }
+  .editor-month-item.editing { border-color: var(--primary); background: var(--primary-soft); }
+  .editor-month-actions { display: flex; gap: 6px; }
+
+  /* CAMPAIGN EDITOR */
+  .editor-campaign {
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .editor-campaign-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface-2);
+    border: 1px solid var(--border-2);
+    border-left: 3px solid var(--primary);
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 2000;
+    transition: transform 0.3s ease;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { border-left-color: var(--red); }
+  .toast.success { border-left-color: var(--green); }
+
+  /* MOBILE */
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .main { margin-left: 0; padding: 24px 20px 60px; }
+    .kpi-grid, .kpi-grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .form-row, .form-row-3, .form-row-4 { grid-template-columns: 1fr; }
+    .w5h2-grid { grid-template-columns: 1fr; }
+    .top-post { grid-template-columns: 28px 1fr; gap: 10px; }
+    .top-post-metric { display: none; }
+    .page-title { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ DADOS DA DASHBOARD ============ -->
+<!-- Esses dados são editados via Modo Editor (cadeado na sidebar). -->
+<!-- Senha padrão: admin123 -->
+<script id="dashboard-data" type="application/json">
+{
+  "cliente": {
+    "nome": "Viva Engenharia",
+    "handle": "@engenhariavivaba",
+    "bio": "Obras · Manutenção · Adequações Elétricas · Civil · Solda · Automação Mecânica · Caldeiraria · Infraestrutura",
+    "tema": { "corPrimaria": "#FFD600" },
+    "senhaHash": "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+    "consultoria": {
+      "nome": "Empresa Jr. ADM UFBA",
+      "projeto": "DM",
+      "membros": [
+        { "nome": "Carolina Britto", "cargo": "Gerente de Projetos", "email": "carolinabritto@empresajr.org" },
+        { "nome": "Anna Almeida", "cargo": "Consultora", "email": "annaalmeida@empresajr.org" },
+        { "nome": "João Ferraz", "cargo": "Consultor", "email": "joaoferraz@empresajr.org" }
+      ]
+    }
+  },
+  "meses": [
+    {
+      "id": "2026-02",
+      "label": "Fevereiro 2026",
+      "labelCurto": "Fev/26",
+      "periodo": "01/02 a 28/02",
+      "resumoExecutivo": "Mês de consolidação inicial. O perfil registrou 37.878 visualizações e alcance de 37.835 contas — números expressivos para uma conta nova, sustentados em grande parte pela campanha de Reconhecimento no Instagram. Foram conquistados 50 novos seguidores (com 1 unfollow), totalizando 49 novos seguidores líquidos. O principal ponto de atenção é a baixa conversão entre alcance e engajamento direto.",
+      "visaoGeral": {
+        "seguidoresTotal": 49,
+        "novosSeguidores": 50,
+        "perdasSeguidores": 1,
+        "contasAlcancadas": 37835,
+        "visualizacoes": 37878,
+        "interacoes": 371,
+        "visitasPerfil": 176,
+        "cliquesExternos": 6,
+        "percSeguidores": null,
+        "percNaoSeguidores": null
+      },
+      "taxas": {
+        "crescimento": null,
+        "visualizacoes": null,
+        "alcance": 756.7
+      },
+      "conteudo": {
+        "publicacoes": { "qtd": 11, "curtidas": 94, "comentarios": 2, "salvamentos": 6, "compartilhamentos": 117 },
+        "reels": { "qtd": 1, "curtidas": null, "comentarios": null, "salvamentos": null, "compartilhamentos": null },
+        "topPosts": [
+          { "rank": 1, "alcance": 1997, "curtidas": 14, "comentarios": 0, "salvamentos": 0, "compartilhamentos": 107 },
+          { "rank": 2, "alcance": 656, "curtidas": 13, "comentarios": 0, "salvamentos": 2, "compartilhamentos": 105 },
+          { "rank": 3, "alcance": 246, "curtidas": 7, "comentarios": 0, "salvamentos": 1, "compartilhamentos": 2 }
+        ],
+        "destaque": { "alcance": 1997, "curtidas": 14, "comentarios": 0, "salvamentos": 0, "compartilhamentos": 107 }
+      },
+      "canais": [
+        {
+          "nome": "Instagram",
+          "campanhas": [
+            {
+              "nome": "Reconhecimento Viva",
+              "objetivo": "Reconhecimento",
+              "impressoes": 44538,
+              "alcance": 33064,
+              "frequencia": 1.35,
+              "cpm": 0.99,
+              "cpc": null, "ctr": null, "investido": null, "conversas": null,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null
+            },
+            {
+              "nome": "Engajamento Viva",
+              "objetivo": "Engajamento",
+              "impressoes": 5421,
+              "alcance": 4069,
+              "frequencia": 1.33,
+              "cpm": null, "cpc": null, "ctr": null, "investido": null, "conversas": 8,
+              "engajamentos": 8, "taxaEngajamento": 0.20, "cpe": 4.85
+            }
+          ]
+        },
+        {
+          "nome": "LinkedIn",
+          "campanhas": [
+            {
+              "nome": "Engajamento 15",
+              "objetivo": "Engajamento",
+              "impressoes": 9121,
+              "alcance": null,
+              "frequencia": null,
+              "cpm": null, "cpc": null, "ctr": null, "investido": 198, "conversas": null,
+              "engajamentos": 203, "taxaEngajamento": 2.23, "cpe": null,
+              "cliques": 203
+            },
+            {
+              "nome": "Geração de Leads 16",
+              "objetivo": "Leads",
+              "impressoes": null,
+              "alcance": null,
+              "frequencia": null,
+              "cpm": null, "cpc": null, "ctr": null, "investido": 99, "conversas": null,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null,
+              "mensagensEnviadas": 493, "mensagensAbertas": 251, "leads": 4, "cpl": 24.75
+            },
+            {
+              "nome": "Geração de Leads 17",
+              "objetivo": "Leads",
+              "impressoes": null,
+              "alcance": null,
+              "frequencia": null,
+              "cpm": null, "cpc": null, "ctr": null, "investido": 99, "conversas": null,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null,
+              "mensagensEnviadas": 558, "mensagensAbertas": 308, "leads": 4, "cpl": 24.75
+            }
+          ]
+        }
+      ],
+      "analises": {
+        "metricas": "O Instagram da Viva Engenharia apresentou boa visualização (37.878) para um perfil novo. O gráfico indica taxa maior de visualização por não-seguidores, mostrando que o conteúdo foi entregue para ampla parcela de pessoas. O principal ponto de atenção agora é transformar o aumento de visualizações em engajamento e oportunidades de negócio.",
+        "conteudo": "12 posts publicados no mês (1 reel). O post destaque alcançou 1.997 contas com 107 compartilhamentos — formato carrossel com serviços foi um ponto forte, visual e didático. Apesar do bom desempenho de alcance, a interação direta foi baixa, sugerindo necessidade de CTAs mais claros para estimular comentários e salvamentos.",
+        "audiencia": "O perfil recebeu 176 visitas e gerou 6 cliques em link externo. Os seguidores conquistados ainda não são majoritariamente o perfil de público da empresa, mas servem como base inicial para gerar credibilidade. Cenário comum em perfis novos — tende a melhorar com constância de postagem.",
+        "trafego": "A campanha de Reconhecimento foi o motor do alcance: 44.538 impressões e 33.064 pessoas atingidas com CPM de R$0,99 — custo bastante competitivo. A campanha de Engajamento, com 8 conversas geradas a CPE de R$4,85, manteve investimento controlado dentro da estratégia de teste e validação. No LinkedIn, 3 campanhas (1 engajamento + 2 leads) totalizaram R$297 de investimento, gerando 8 leads e 203 interações."
+      },
+      "direcionamentos": [
+        {
+          "titulo": "Foco em atração e retenção",
+          "what": "Estratégia de aceleração de crescimento através de Reels educativos (atração de novos seguidores).",
+          "why": "O perfil recebeu 176 visitas mas apenas 50 novos seguidores foram conquistados, indicando que o conteúdo atrai mas não convence a 'ficar'. Como as visualizações foram altas e Reels alcançaram muitas contas, o público demonstrou alto interesse em resultados reais.",
+          "where": "No perfil oficial da Viva Engenharia no Instagram.",
+          "when": "De forma contínua a partir de março de 2026.",
+          "who": "Execução do calendário editorial sob responsabilidade da equipe do Projeto DM. Proprietários da Viva Engenharia fornecem materiais de campo e validam conteúdos.",
+          "how": "Maximização de conteúdo de topo de funil em série (formato destaque do mês) com CTA convidando o usuário a seguir o perfil. Reels de atração: vídeos curtos focados em conteúdos de engenharia.",
+          "cost": "R$ 0,00"
+        },
+        {
+          "titulo": "Otimização de investimento no LinkedIn",
+          "what": "Otimizar a estratégia de anúncios no LinkedIn, reduzindo o número de campanhas e concentrando maior investimento nas mais eficientes.",
+          "why": "Aumentar a geração de leads e melhorar o desempenho das campanhas com maior potencial de conversão.",
+          "where": "Na conta do LinkedIn.",
+          "when": "A partir do próximo período de campanhas estipulado em acordo com o cliente.",
+          "who": "Equipe do projeto.",
+          "how": "Reduzindo a quantidade de campanhas simultâneas e direcionando maior orçamento para aquelas com melhor desempenho. Realizar testes pontuais de segmentação, abordagem da mensagem e criativos.",
+          "cost": "Redistribuição do orçamento atual"
+        }
+      ],
+      "conclusao": "Fevereiro consolidou a fase inicial do perfil no Instagram com alcance massivo via tráfego pago. O desafio dos próximos meses é converter esse alcance em engajamento e leads qualificados, refinando o conteúdo orgânico e otimizando as campanhas pagas mais eficientes."
+    },
+    {
+      "id": "2026-03",
+      "label": "Março 2026",
+      "labelCurto": "Mar/26",
+      "periodo": "01/03 a 31/03",
+      "resumoExecutivo": "O perfil apresentou crescimento de 21,3% na base de seguidores — índice expressivo que indica início da fase de fortalecimento e retenção. Embora o volume total de alcance e visualizações tenha oscilado vs. fevereiro (queda esperada após pico de campanha), o tráfego pago manteve a marca visível para público qualificado (80,2% de não-seguidores) e preparou o terreno para conversões diretas.",
+      "visaoGeral": {
+        "seguidoresTotal": 61,
+        "novosSeguidores": 13,
+        "perdasSeguidores": null,
+        "contasAlcancadas": 2401,
+        "visualizacoes": 4094,
+        "interacoes": 69,
+        "visitasPerfil": 79,
+        "cliquesExternos": 4,
+        "percSeguidores": 19.8,
+        "percNaoSeguidores": 80.2
+      },
+      "taxas": {
+        "crescimento": 21.3,
+        "visualizacoes": 170.5,
+        "alcance": 3936
+      },
+      "conteudo": {
+        "publicacoes": { "qtd": 9, "curtidas": 53, "comentarios": 1, "salvamentos": 2, "compartilhamentos": 13 },
+        "reels": { "qtd": 2, "curtidas": 11, "comentarios": 2, "salvamentos": 0, "compartilhamentos": 0 },
+        "topPosts": [
+          { "rank": 1, "alcance": 161, "curtidas": 13, "comentarios": 1, "salvamentos": 0, "compartilhamentos": 3 },
+          { "rank": 2, "alcance": 165, "curtidas": 7, "comentarios": 0, "salvamentos": 0, "compartilhamentos": 3 },
+          { "rank": 3, "alcance": 101, "curtidas": 6, "comentarios": 0, "salvamentos": 0, "compartilhamentos": 2 }
+        ],
+        "destaque": { "alcance": 235, "curtidas": 13, "comentarios": 1, "salvamentos": 0, "compartilhamentos": 3 }
+      },
+      "canais": [
+        {
+          "nome": "Instagram",
+          "campanhas": [
+            {
+              "nome": "Leads",
+              "objetivo": "Reconhecimento / Leads",
+              "impressoes": 6296, "alcance": 3351, "frequencia": null,
+              "cpm": null, "cpc": 1.04, "ctr": 1.5, "investido": 99.01, "conversas": 0,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null
+            },
+            {
+              "nome": "Engajamento",
+              "objetivo": "Engajamento",
+              "impressoes": 3139, "alcance": 1833, "frequencia": null,
+              "cpm": null, "cpc": 0.21, "ctr": 14.68, "investido": 99.32, "conversas": 0,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null
+            }
+          ]
+        },
+        {
+          "nome": "LinkedIn",
+          "campanhas": [
+            {
+              "nome": "Leads 1",
+              "objetivo": "Leads",
+              "impressoes": 643, "alcance": 643, "frequencia": null,
+              "cpm": null, "cpc": 0.41, "ctr": 55.83, "investido": 150, "conversas": 7,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null
+            },
+            {
+              "nome": "Engajamento",
+              "objetivo": "Engajamento",
+              "impressoes": 794, "alcance": 794, "frequencia": null,
+              "cpm": null, "cpc": 0.34, "ctr": 54.66, "investido": 150, "conversas": 8,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null
+            }
+          ]
+        }
+      ],
+      "analises": {
+        "metricas": "Fase de ajuste de público. Fevereiro trouxe volume (impressões), março trouxe especificidade (alcance segmentado). O próximo passo é ajustar a vitrine (o conteúdo dos posts) para que o alcance de 3.936% se transforme em visitas e em seguidores. Queda de visualizações é esperada após picos de campanha — não compromete a trajetória.",
+        "conteudo": "11 publicações no mês (incluindo 2 reels) com desempenho equilibrado entre os posts. O cenário aponta para conteúdo entregue mas que ainda não retém engajamento. Foco em produzir posts parecidos com os que desempenharam melhor (tanto em visualização quanto em interação) para completar o funil de conversão.",
+        "audiencia": "Comportamento de atração de descoberta: 80,2% das atividades vêm de não-seguidores. Positivo para marcas em fase de crescimento — confirma que conteúdo e anúncios alcançam novas fatias de mercado. 1 a cada 5 interações já vem de seguidores da base (19,8%), demonstrando início de fidelização da comunidade.",
+        "trafego": "Campanhas de mensagens no LinkedIn foram as grandes vencedoras em conversão direta: taxa de abertura média de 55% e CPL de R$24,75 (redução de 24% por contato gerado vs Instagram). Campanha de engajamento no Instagram com CTR de 14,68% provou que o criativo é visualmente atraente e gera autoridade. Campanha de Leads no Instagram teve CTR alto (1,50%) mas conversão baixa (4 leads): pessoas clicaram mas desistiram de prosseguir no funil."
+      },
+      "direcionamentos": [
+        {
+          "titulo": "Pré-qualificação no criativo (Instagram)",
+          "what": "Incluir travas de público e clareza de oferta diretamente na imagem e legenda do criativo.",
+          "why": "Aumentar a taxa de conversão e reduzir o número de pessoas que clicam mas não preenchem continuação do processo, baixando o CPL e otimizando o tempo do comercial.",
+          "where": "No título do anúncio, nos primeiros 3 segundos do vídeo ou na primeira frase da legenda.",
+          "when": "Assim que identificar que o CTR está alto mas a taxa de conversão para lead está baixa.",
+          "who": "Equipe do projeto DM, ao configurar o anúncio e criar a peça visual/copy focada no público-alvo ideal.",
+          "how": "Usando frases como: 'Exclusivo para [Nicho]', 'Para empresas que faturam acima de X', ou 'Solicite seu orçamento para [Serviço Específico]'.",
+          "cost": "R$ 0,00"
+        }
+      ],
+      "conclusao": "Os indicadores deste período confirmam que o perfil superou a fase de inércia e entrou em etapa de expansão acelerada. Com crescimento de 21,3% e alcance que supera em 39× o tamanho da base, os dados provam que a estratégia de tráfego pago e segmentação de conteúdo estão sendo eficazes para atrair novos públicos (80,2% de descoberta). O foco para o próximo ciclo será converter alto volume de descoberta em ação direta — ajuste dos CTAs e refinamento da vitrine do perfil."
+    },
+    {
+      "id": "2026-04",
+      "label": "Abril 2026",
+      "labelCurto": "Abr/26",
+      "periodo": "01/04 a 30/04",
+      "resumoExecutivo": "Mês marcado por alto crescimento em descoberta e atração. O perfil alcançou mais de 13,5 mil contas e gerou 23.514 visualizações. 93,6% das contas alcançadas não eram seguidores, demonstrando alto poder de viralização (combinado com tráfego pago eficiente) e resultando na conquista de 112 novos seguidores.",
+      "visaoGeral": {
+        "seguidoresTotal": 166,
+        "novosSeguidores": 112,
+        "perdasSeguidores": null,
+        "contasAlcancadas": 13524,
+        "visualizacoes": 23514,
+        "interacoes": 152,
+        "visitasPerfil": 603,
+        "cliquesExternos": 32,
+        "percSeguidores": 6.4,
+        "percNaoSeguidores": 93.6
+      },
+      "taxas": {
+        "crescimento": 207.4,
+        "visualizacoes": 173.87,
+        "alcance": 8146
+      },
+      "conteudo": {
+        "publicacoes": { "qtd": 9, "curtidas": 42, "comentarios": 1, "salvamentos": 0, "compartilhamentos": 7 },
+        "reels": { "qtd": 3, "curtidas": 13, "comentarios": 1, "salvamentos": 0, "compartilhamentos": 3 },
+        "topPosts": [
+          { "rank": 1, "alcance": 69, "curtidas": 6, "comentarios": 0, "salvamentos": 0, "compartilhamentos": 1 },
+          { "rank": 2, "alcance": 163, "curtidas": 3, "comentarios": 0, "salvamentos": 0, "compartilhamentos": 1 },
+          { "rank": 3, "alcance": 71, "curtidas": 5, "comentarios": 0, "salvamentos": 0, "compartilhamentos": 2 }
+        ],
+        "destaque": { "alcance": 163, "curtidas": 3, "comentarios": 0, "salvamentos": 0, "compartilhamentos": 1 }
+      },
+      "canais": [
+        {
+          "nome": "Instagram",
+          "campanhas": [
+            {
+              "nome": "Engajamento",
+              "objetivo": "Engajamento",
+              "impressoes": 19595, "alcance": 12581, "frequencia": null,
+              "cpm": null, "cpc": 0.20, "ctr": 2.54, "investido": 99.70, "conversas": 0,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null
+            },
+            {
+              "nome": "Geração de Leads",
+              "objetivo": "Leads",
+              "impressoes": 849, "alcance": 564, "frequencia": null,
+              "cpm": null, "cpc": 4.56, "ctr": 2.47, "investido": 95.87, "conversas": 1,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null
+            }
+          ]
+        },
+        {
+          "nome": "LinkedIn",
+          "campanhas": [
+            {
+              "nome": "Geração de Leads",
+              "objetivo": "Leads",
+              "impressoes": 1633, "alcance": 838, "frequencia": null,
+              "cpm": null, "cpc": 15.00, "ctr": 51.32, "investido": 300, "conversas": 20,
+              "engajamentos": null, "taxaEngajamento": null, "cpe": null
+            }
+          ]
+        }
+      ],
+      "analises": {
+        "metricas": "Com média de 1,7 visualizações por pessoa alcançada, o público está vendo o conteúdo mais de uma vez — aumenta memorização da marca. A conta está com excelente distribuição: alcançar quase 100× o número de seguidores atuais indica que o conteúdo está sendo impulsionado para fora da bolha. Aumento de +663,3% em visitas em relação ao mês anterior mostra que o conteúdo despertou curiosidade suficiente para fazer pessoas saírem do feed e visitarem a página.",
+        "conteudo": "Apesar do alcance altíssimo (13k), o número de interações (152 totais) está relativamente baixo. O conteúdo está atraindo visualizações mas não gerando engajamento. O post destaque foi um vídeo educativo com dados que atraem o público desejado — alcançou 163 contas, mas apenas 3 curtidas e 1 compartilhamento, sugerindo necessidade de CTAs mais claros para estimular comentários e salvamentos.",
+        "audiencia": "Público exploratório: 93,6% são não-seguidores e 6,4% seguidores. Essa audiência é atraída pelo impacto inicial mas ainda não se sente próxima da marca para interagir profundamente. 32 toques em links externos mostram que existe parcela do público com intenção real de negócio ou contato. Foco do próximo mês: transformar esse alcance em engajamento via CTAs mais claros nos Reels.",
+        "trafego": "Campanha do LinkedIn entregou ótimos resultados e foi a mais estratégica para fundo de funil: CPL de R$15,00 e alta taxa de abertura. No Instagram, a campanha de Engajamento foi o motor de descoberta: maior alcance (12.581 pessoas) pelo menor custo por interação (R$0,20). O tráfego pago 'comprou' a audiência necessária para converter através de conteúdo de retenção."
+      },
+      "direcionamentos": [
+        {
+          "titulo": "Criação de blocos de destaques estratégicos",
+          "what": "Criação de 3 a 4 blocos de destaques estratégicos e intencionais.",
+          "why": "Reter e converter o fluxo de não-seguidores. Com Taxa de Alcance de 8.146%, o perfil recebe muitas visitas frias. Os destaques servem para contextualizar rapidamente quem você é e o que vende, sem que o usuário precise rolar todo o feed.",
+          "where": "Logo abaixo da biografia, garantindo visibilidade imediata para quem chega pelos anúncios.",
+          "when": "Na próxima semana.",
+          "who": "Consultores do projeto.",
+          "how": "Destaque 1 — Quem somos e qual nossa metodologia (gera conexão). Destaque 2 — Cases de sucesso ou bastidores de projetos (gera autoridade). Destaque 3 — Como contratar ou falar conosco (finaliza com CTA e link para WhatsApp/Formulário).",
+          "cost": "R$ 0,00"
+        }
+      ],
+      "conclusao": "A análise do mês revela que a estratégia de expansão foi bem-sucedida ao utilizar o tráfego pago como motor para romper a bolha de seguidores e atrair público majoritariamente novo. A campanha de visitas gerou descoberta e curiosidade. A campanha de mensagens direcionadas (LinkedIn) provou ser o modelo vencedor para geração de negócios. Por outro lado, embora o conteúdo tenha gerado volume altíssimo de visualizações repetidas, há dificuldade em transformar esse alcance em interações ativas — público consome a informação mas ainda não se sente motivado a engajar profundamente."
+    }
+  ]
+}
+</script>
+
+<!-- ============ ESTRUTURA VISUAL ============ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-eyebrow">Painel de Métricas</div>
+    <div class="brand-name" id="brandName">—</div>
+    <div class="brand-handle" id="brandHandle">—</div>
+  </div>
+
+  <div class="month-timeline">
+    <div class="month-timeline-label">Mês em análise</div>
+    <div class="month-chips" id="monthChips"></div>
+  </div>
+
+  <nav>
+    <div class="nav-section-label">Por mês</div>
+    <div class="nav-item active" data-section="visao"><span class="nav-num">01</span><span class="nav-text">Visão Geral</span></div>
+    <div class="nav-item" data-section="conteudo"><span class="nav-num">02</span><span class="nav-text">Conteúdo</span></div>
+    <div class="nav-item" data-section="audiencia"><span class="nav-num">03</span><span class="nav-text">Audiência</span></div>
+    <div class="nav-item" data-section="trafego-ig"><span class="nav-num">04</span><span class="nav-text">Tráfego — Instagram</span></div>
+    <div class="nav-item" data-section="trafego-li"><span class="nav-num">05</span><span class="nav-text">Tráfego — LinkedIn</span></div>
+    <div class="nav-item" data-section="direcionamentos"><span class="nav-num">06</span><span class="nav-text">Direcionamentos</span></div>
+    <div class="nav-item" data-section="conclusao"><span class="nav-num">07</span><span class="nav-text">Conclusão</span></div>
+    <div class="nav-section-label">Comparativo</div>
+    <div class="nav-item" data-section="evolucao"><span class="nav-num">08</span><span class="nav-text">Evolução Temporal</span></div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-text" id="consultoriaName">—</div>
+    <button class="editor-btn" id="openEditorBtn" title="Modo editor">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+    </button>
+  </div>
+</aside>
+
+<main class="main" id="mainContent"></main>
+
+<!-- ============ MODAL DO EDITOR ============ -->
+<div class="modal-backdrop" id="editorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Editor de Dados</div>
+      <button class="modal-close" id="modalCloseBtn">×</button>
+    </div>
+    <div class="modal-tabs" id="modalTabs" style="display:none;">
+      <button class="modal-tab active" data-tab="cliente">Cliente</button>
+      <button class="modal-tab" data-tab="meses">Meses</button>
+      <button class="modal-tab" data-tab="export">Exportar</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter" style="display:none;">
+      <button class="btn btn-ghost" id="resetBtn">Restaurar última versão salva</button>
+      <button class="btn btn-primary" id="saveBtn">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   PAINEL DE MÉTRICAS — RUNTIME
+   ============================================================ */
+
+// === Carrega dados ===
+let DATA = JSON.parse(document.getElementById('dashboard-data').textContent);
+let WORKING_DATA = null; // cópia mutável durante edição
+let currentMonthId = DATA.meses[DATA.meses.length - 1]?.id || null;
+let currentSection = 'visao';
+let chartInstances = {};
+let editorAuthed = false;
+let activeTab = 'cliente';
+let editingMonthId = null;
+
+// === Persistência local (durante edição) ===
+const STORAGE_KEY = 'dashboard-data-draft';
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+function saveDraft(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+function clearDraft() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+}
+
+// Restaura draft se existir (rascunho não salvo)
+const draft = loadDraft();
+if (draft) {
+  DATA = draft;
+  currentMonthId = DATA.meses[DATA.meses.length - 1]?.id || null;
+}
+
+// === Helpers de formato ===
+const fmt = {
+  num: (n) => n == null ? '—' : n.toLocaleString('pt-BR'),
+  numCompact: (n) => {
+    if (n == null) return '—';
+    if (n >= 1000000) return (n/1000000).toFixed(1).replace('.0','') + 'M';
+    if (n >= 1000) return (n/1000).toFixed(1).replace('.0','') + 'k';
+    return n.toLocaleString('pt-BR');
+  },
+  pct: (n, decimals = 1) => n == null ? '—' : n.toFixed(decimals).replace('.', ',') + '%',
+  money: (n) => n == null ? '—' : 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  moneyShort: (n) => n == null ? '—' : 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  delta: (current, previous) => {
+    if (current == null || previous == null || previous === 0) return null;
+    return ((current - previous) / previous) * 100;
+  }
+};
+
+function deltaLabel(d) {
+  if (d == null) return { cls: 'neutral', text: '— sem comparação' };
+  const arrow = d > 0 ? '▲' : (d < 0 ? '▼' : '–');
+  const cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'neutral');
+  const sign = d > 0 ? '+' : '';
+  return { cls, text: arrow + ' ' + sign + d.toFixed(1).replace('.', ',') + '% vs mês anterior' };
+}
+
+function getMonth(id) { return DATA.meses.find(m => m.id === id); }
+function getMonthIndex(id) { return DATA.meses.findIndex(m => m.id === id); }
+function getPreviousMonth(id) {
+  const idx = getMonthIndex(id);
+  if (idx <= 0) return null;
+  return DATA.meses[idx - 1];
+}
+
+function applyTheme() {
+  const cor = DATA.cliente?.tema?.corPrimaria || '#FFD600';
+  document.documentElement.style.setProperty('--primary', cor);
+  // Versões soft / dim
+  const r = parseInt(cor.slice(1,3), 16);
+  const g = parseInt(cor.slice(3,5), 16);
+  const b = parseInt(cor.slice(5,7), 16);
+  document.documentElement.style.setProperty('--primary-soft', `rgba(${r},${g},${b},0.10)`);
+  document.documentElement.style.setProperty('--primary-dim', `rgba(${r},${g},${b},0.30)`);
+}
+
+function renderBrand() {
+  document.getElementById('brandName').textContent = DATA.cliente?.nome || '—';
+  document.getElementById('brandHandle').textContent = DATA.cliente?.handle || '';
+  document.getElementById('consultoriaName').innerHTML =
+    (DATA.cliente?.consultoria?.nome || '') + '<br>' +
+    'Projeto ' + (DATA.cliente?.consultoria?.projeto || '');
+  document.title = 'Painel de Métricas — ' + (DATA.cliente?.nome || '');
+}
+
+function renderMonthChips() {
+  const wrap = document.getElementById('monthChips');
+  wrap.innerHTML = '';
+  DATA.meses.forEach((m, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'month-chip' + (m.id === currentMonthId ? ' active' : '');
+    btn.innerHTML = `
+      <span>${m.label}</span>
+      <span class="month-chip-num">${String(i+1).padStart(2,'0')}</span>
+    `;
+    btn.onclick = () => {
+      currentMonthId = m.id;
+      renderMonthChips();
+      renderCurrentSection();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function renderNav() {
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.section === currentSection);
+    el.onclick = () => {
+      currentSection = el.dataset.section;
+      renderNav();
+      renderCurrentSection();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  });
+}
+
+/* ============================================================
+   RENDER DE SEÇÕES
+   ============================================================ */
+
+function destroyCharts() {
+  Object.values(chartInstances).forEach(c => { try { c.destroy(); } catch(e){} });
+  chartInstances = {};
+}
+
+function renderCurrentSection() {
+  destroyCharts();
+  const month = getMonth(currentMonthId);
+  const main = document.getElementById('mainContent');
+  if (!month && currentSection !== 'evolucao') {
+    main.innerHTML = '<div class="no-data">Nenhum mês cadastrado. Use o modo editor para adicionar.</div>';
+    return;
+  }
+
+  switch (currentSection) {
+    case 'visao': main.innerHTML = renderVisao(month); attachVisaoCharts(month); break;
+    case 'conteudo': main.innerHTML = renderConteudo(month); break;
+    case 'audiencia': main.innerHTML = renderAudiencia(month); break;
+    case 'trafego-ig': main.innerHTML = renderTrafego(month, 'Instagram'); attachTrafegoCharts(month, 'Instagram'); break;
+    case 'trafego-li': main.innerHTML = renderTrafego(month, 'LinkedIn'); attachTrafegoCharts(month, 'LinkedIn'); break;
+    case 'direcionamentos': main.innerHTML = renderDirecionamentos(month); break;
+    case 'conclusao': main.innerHTML = renderConclusao(month); break;
+    case 'evolucao': main.innerHTML = renderEvolucao(); attachEvolucaoCharts(); break;
+  }
+}
+
+// ====== 01 VISÃO GERAL ======
+function renderVisao(month) {
+  const v = month.visaoGeral;
+  const t = month.taxas;
+  const prev = getPreviousMonth(month.id);
+  const pv = prev ? prev.visaoGeral : null;
+
+  const kpis = [
+    { lbl: 'Seguidores ao fim', val: fmt.num(v.seguidoresTotal), delta: pv ? fmt.delta(v.seguidoresTotal, pv.seguidoresTotal) : null },
+    { lbl: 'Novos seguidores', val: fmt.num(v.novosSeguidores), delta: pv ? fmt.delta(v.novosSeguidores, pv.novosSeguidores) : null },
+    { lbl: 'Contas alcançadas', val: fmt.numCompact(v.contasAlcancadas), delta: pv ? fmt.delta(v.contasAlcancadas, pv.contasAlcancadas) : null },
+    { lbl: 'Visualizações', val: fmt.numCompact(v.visualizacoes), delta: pv ? fmt.delta(v.visualizacoes, pv.visualizacoes) : null },
+    { lbl: 'Interações', val: fmt.num(v.interacoes), delta: pv ? fmt.delta(v.interacoes, pv.interacoes) : null },
+    { lbl: 'Visitas no perfil', val: fmt.num(v.visitasPerfil), delta: pv ? fmt.delta(v.visitasPerfil, pv.visitasPerfil) : null },
+    { lbl: 'Cliques externos', val: fmt.num(v.cliquesExternos), delta: pv ? fmt.delta(v.cliquesExternos, pv.cliquesExternos) : null },
+    { lbl: 'Taxa de alcance', val: t.alcance != null ? t.alcance.toLocaleString('pt-BR') + '%' : '—', delta: pv && prev.taxas.alcance != null ? fmt.delta(t.alcance, prev.taxas.alcance) : null }
+  ];
+
+  return `
+    <div class="page-header">
+      <div class="page-eyebrow">01 — Visão Geral</div>
+      <div class="page-title">${month.label}</div>
+      <div class="page-sub">Período: ${month.periodo} · ${DATA.cliente.nome} (${DATA.cliente.handle})</div>
+    </div>
+
+    <div class="exec-summary">
+      <div class="exec-summary-label">Resumo executivo</div>
+      <div class="exec-summary-text">${month.resumoExecutivo || '—'}</div>
+    </div>
+
+    <div class="kpi-grid">
+      ${kpis.map(k => {
+        const d = deltaLabel(k.delta);
+        return `
+          <div class="kpi">
+            <div class="kpi-label">${k.lbl}</div>
+            <div class="kpi-value">${k.val}</div>
+            <div class="kpi-delta ${d.cls}">${d.text}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Evolução até aqui <span class="card-title-extra">${DATA.meses.length} ${DATA.meses.length === 1 ? 'mês' : 'meses'} de série</span></div>
+        <div class="chart-wrap-sm"><canvas id="cVisaoAlc"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Seguidores acumulados</div>
+        <div class="chart-wrap-sm"><canvas id="cVisaoSeg"></canvas></div>
+      </div>
+    </div>
+
+    ${month.analises?.metricas ? `
+      <div class="analysis">
+        <div class="analysis-label">Análise das métricas</div>
+        <div class="analysis-text">${month.analises.metricas}</div>
+      </div>` : ''}
+  `;
+}
+
+function attachVisaoCharts(month) {
+  const labels = DATA.meses.map(m => m.labelCurto || m.label);
+  const alcance = DATA.meses.map(m => m.visaoGeral.contasAlcancadas);
+  const views = DATA.meses.map(m => m.visaoGeral.visualizacoes);
+  const seg = DATA.meses.map(m => m.visaoGeral.seguidoresTotal);
+
+  chartInstances.cVisaoAlc = new Chart(document.getElementById('cVisaoAlc'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Alcance', data: alcance, borderColor: getCss('--primary'), backgroundColor: 'transparent', tension: 0.35, borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: getCss('--primary') },
+        { label: 'Visualizações', data: views, borderColor: getCss('--blue'), backgroundColor: 'transparent', tension: 0.35, borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: getCss('--blue'), borderDash: [5,3] }
+      ]
+    },
+    options: chartLineOpts(true)
+  });
+
+  chartInstances.cVisaoSeg = new Chart(document.getElementById('cVisaoSeg'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Seguidores', data: seg, backgroundColor: getCss('--primary'), borderRadius: 6, maxBarThickness: 50 }]
+    },
+    options: chartBarOpts()
+  });
+}
+
+// ====== 02 CONTEÚDO ======
+function renderConteudo(month) {
+  const c = month.conteudo;
+  const totalPosts = (c.publicacoes?.qtd || 0) + (c.reels?.qtd || 0);
+  const totalCurtidas = (c.publicacoes?.curtidas || 0) + (c.reels?.curtidas || 0);
+  const totalComentarios = (c.publicacoes?.comentarios || 0) + (c.reels?.comentarios || 0);
+  const totalSalvamentos = (c.publicacoes?.salvamentos || 0) + (c.reels?.salvamentos || 0);
+  const totalCompart = (c.publicacoes?.compartilhamentos || 0) + (c.reels?.compartilhamentos || 0);
+  const totalInter = totalCurtidas + totalComentarios + totalSalvamentos + totalCompart;
+
+  const topRows = (c.topPosts || []).map(p => `
+    <div class="top-post">
+      <div class="top-post-rank">${String(p.rank).padStart(2,'0')}</div>
+      <div class="top-post-alcance">
+        <div class="top-post-alcance-num">${fmt.num(p.alcance)}</div>
+        <div class="top-post-alcance-lbl">Alcance</div>
+      </div>
+      <div class="top-post-metric"><div class="top-post-metric-num">${fmt.num(p.curtidas)}</div><div class="top-post-metric-lbl">curtidas</div></div>
+      <div class="top-post-metric"><div class="top-post-metric-num">${fmt.num(p.comentarios)}</div><div class="top-post-metric-lbl">coments</div></div>
+      <div class="top-post-metric"><div class="top-post-metric-num">${fmt.num(p.salvamentos)}</div><div class="top-post-metric-lbl">salvos</div></div>
+      <div class="top-post-metric"><div class="top-post-metric-num">${fmt.num(p.compartilhamentos)}</div><div class="top-post-metric-lbl">compart</div></div>
+    </div>
+  `).join('');
+
+  const dest = c.destaque;
+  const destBlock = dest ? `
+    <div class="top-post destaque">
+      <div class="top-post-rank">★</div>
+      <div class="top-post-alcance">
+        <div class="top-post-alcance-num">${fmt.num(dest.alcance)}</div>
+        <div class="top-post-alcance-lbl">Alcance · Destaque</div>
+      </div>
+      <div class="top-post-metric"><div class="top-post-metric-num">${fmt.num(dest.curtidas)}</div><div class="top-post-metric-lbl">curtidas</div></div>
+      <div class="top-post-metric"><div class="top-post-metric-num">${fmt.num(dest.comentarios)}</div><div class="top-post-metric-lbl">coments</div></div>
+      <div class="top-post-metric"><div class="top-post-metric-num">${fmt.num(dest.salvamentos)}</div><div class="top-post-metric-lbl">salvos</div></div>
+      <div class="top-post-metric"><div class="top-post-metric-num">${fmt.num(dest.compartilhamentos)}</div><div class="top-post-metric-lbl">compart</div></div>
+    </div>
+  ` : '';
+
+  return `
+    <div class="page-header">
+      <div class="page-eyebrow">02 — Conteúdo</div>
+      <div class="page-title">Publicações do mês</div>
+      <div class="page-sub">Volume publicado, mix entre formatos e desempenho das peças com maior alcance em ${month.label}.</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Posts publicados</div>
+        <div class="kpi-value">${totalPosts}</div>
+        <div class="kpi-delta neutral">${fmt.num(c.publicacoes?.qtd || 0)} pubs · ${fmt.num(c.reels?.qtd || 0)} reels</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Curtidas totais</div>
+        <div class="kpi-value">${fmt.num(totalCurtidas)}</div>
+        <div class="kpi-delta neutral">${totalPosts ? (totalCurtidas/totalPosts).toFixed(1).replace('.', ',') + ' por post' : '—'}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Compartilhamentos</div>
+        <div class="kpi-value">${fmt.num(totalCompart)}</div>
+        <div class="kpi-delta neutral">${totalPosts ? (totalCompart/totalPosts).toFixed(1).replace('.', ',') + ' por post' : '—'}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Interações totais</div>
+        <div class="kpi-value">${fmt.num(totalInter)}</div>
+        <div class="kpi-delta neutral">Curtidas + coments + salvos + compart</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Publicações <span class="card-title-extra">${fmt.num(c.publicacoes?.qtd || 0)} posts</span></div>
+        <div class="engagement-row"><div class="engagement-row-lbl">Curtidas</div><div class="engagement-row-val">${fmt.num(c.publicacoes?.curtidas)}</div></div>
+        <div class="engagement-row"><div class="engagement-row-lbl">Comentários</div><div class="engagement-row-val">${fmt.num(c.publicacoes?.comentarios)}</div></div>
+        <div class="engagement-row"><div class="engagement-row-lbl">Salvamentos</div><div class="engagement-row-val">${fmt.num(c.publicacoes?.salvamentos)}</div></div>
+        <div class="engagement-row"><div class="engagement-row-lbl">Compartilhamentos</div><div class="engagement-row-val">${fmt.num(c.publicacoes?.compartilhamentos)}</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Reels <span class="card-title-extra">${fmt.num(c.reels?.qtd || 0)} reels</span></div>
+        <div class="engagement-row"><div class="engagement-row-lbl">Curtidas</div><div class="engagement-row-val">${fmt.num(c.reels?.curtidas)}</div></div>
+        <div class="engagement-row"><div class="engagement-row-lbl">Comentários</div><div class="engagement-row-val">${fmt.num(c.reels?.comentarios)}</div></div>
+        <div class="engagement-row"><div class="engagement-row-lbl">Salvamentos</div><div class="engagement-row-val">${fmt.num(c.reels?.salvamentos)}</div></div>
+        <div class="engagement-row"><div class="engagement-row-lbl">Compartilhamentos</div><div class="engagement-row-val">${fmt.num(c.reels?.compartilhamentos)}</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Publicações com maior alcance</div>
+      ${topRows || '<div class="no-data">Nenhum post destaque registrado neste mês.</div>'}
+      ${destBlock}
+    </div>
+
+    ${month.analises?.conteudo ? `
+      <div class="analysis">
+        <div class="analysis-label">Análise do conteúdo</div>
+        <div class="analysis-text">${month.analises.conteudo}</div>
+      </div>` : ''}
+  `;
+}
+
+// ====== 03 AUDIÊNCIA ======
+function renderAudiencia(month) {
+  const v = month.visaoGeral;
+  const t = month.taxas;
+  const prev = getPreviousMonth(month.id);
+  const pv = prev ? prev.visaoGeral : null;
+
+  const hasSplit = v.percSeguidores != null && v.percNaoSeguidores != null;
+
+  return `
+    <div class="page-header">
+      <div class="page-eyebrow">03 — Audiência</div>
+      <div class="page-title">Quem está vendo</div>
+      <div class="page-sub">Visitas ao perfil, intenção de contato e composição da audiência alcançada em ${month.label}.</div>
+    </div>
+
+    <div class="kpi-grid kpi-grid-3">
+      <div class="kpi">
+        <div class="kpi-label">Visitas ao perfil</div>
+        <div class="kpi-value">${fmt.num(v.visitasPerfil)}</div>
+        ${(() => { const d = deltaLabel(pv ? fmt.delta(v.visitasPerfil, pv.visitasPerfil) : null); return `<div class="kpi-delta ${d.cls}">${d.text}</div>`; })()}
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Cliques no link externo</div>
+        <div class="kpi-value">${fmt.num(v.cliquesExternos)}</div>
+        ${(() => { const d = deltaLabel(pv ? fmt.delta(v.cliquesExternos, pv.cliquesExternos) : null); return `<div class="kpi-delta ${d.cls}">${d.text}</div>`; })()}
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Taxa de alcance</div>
+        <div class="kpi-value">${t.alcance != null ? t.alcance.toLocaleString('pt-BR') + '%' : '—'}</div>
+        <div class="kpi-delta neutral">${t.alcance != null ? 'Alcance ÷ seguidores' : 'Sem dado'}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Composição da audiência alcançada</div>
+      ${hasSplit ? `
+        <div class="split-bar">
+          <div class="split-bar-seg followers" style="width: ${v.percSeguidores}%"></div>
+          <div class="split-bar-seg non-followers" style="width: ${v.percNaoSeguidores}%"></div>
+        </div>
+        <div class="split-legend">
+          <div class="split-legend-item"><span class="split-dot" style="background:var(--primary)"></span> Seguidores · <span class="split-val">${fmt.pct(v.percSeguidores)}</span></div>
+          <div class="split-legend-item"><span class="split-dot" style="background:var(--blue)"></span> Não-seguidores · <span class="split-val">${fmt.pct(v.percNaoSeguidores)}</span></div>
+        </div>
+      ` : '<div class="no-data">Composição não registrada neste mês.</div>'}
+    </div>
+
+    ${month.analises?.audiencia ? `
+      <div class="analysis">
+        <div class="analysis-label">Análise da audiência</div>
+        <div class="analysis-text">${month.analises.audiencia}</div>
+      </div>` : ''}
+  `;
+}
+
+// ====== 04/05 TRÁFEGO PAGO ======
+function renderTrafego(month, canalNome) {
+  const canal = (month.canais || []).find(c => c.nome === canalNome);
+  const num = canalNome === 'Instagram' ? '04' : '05';
+
+  if (!canal || !canal.campanhas || canal.campanhas.length === 0) {
+    return `
+      <div class="page-header">
+        <div class="page-eyebrow">${num} — Tráfego pago · ${canalNome}</div>
+        <div class="page-title">Sem campanhas registradas</div>
+        <div class="page-sub">Nenhuma campanha de ${canalNome} foi registrada em ${month.label}.</div>
+      </div>
+      <div class="card"><div class="no-data">Sem dados de tráfego pago para ${canalNome} neste mês.</div></div>
+    `;
+  }
+
+  // Agregados
+  const totalInv = canal.campanhas.reduce((s, c) => s + (c.investido || 0), 0);
+  const totalImp = canal.campanhas.reduce((s, c) => s + (c.impressoes || 0), 0);
+  const totalAlc = canal.campanhas.reduce((s, c) => s + (c.alcance || 0), 0);
+  const totalConv = canal.campanhas.reduce((s, c) => s + (c.conversas || 0), 0);
+  const totalLeads = canal.campanhas.reduce((s, c) => s + (c.leads || 0), 0);
+
+  const campaignCards = canal.campanhas.map(c => {
+    const metrics = [];
+    if (c.impressoes != null) metrics.push({ lbl: 'Impressões', val: fmt.numCompact(c.impressoes) });
+    if (c.alcance != null) metrics.push({ lbl: 'Alcance', val: fmt.numCompact(c.alcance) });
+    if (c.frequencia != null) metrics.push({ lbl: 'Frequência', val: c.frequencia.toString().replace('.', ',') });
+    if (c.cpm != null) metrics.push({ lbl: 'CPM', val: fmt.moneyShort(c.cpm) });
+    if (c.cpc != null) metrics.push({ lbl: 'CPC', val: fmt.moneyShort(c.cpc) });
+    if (c.ctr != null) metrics.push({ lbl: 'CTR', val: fmt.pct(c.ctr, 2) });
+    if (c.investido != null) metrics.push({ lbl: 'Investido', val: fmt.moneyShort(c.investido) });
+    if (c.engajamentos != null) metrics.push({ lbl: 'Engajamentos', val: fmt.num(c.engajamentos) });
+    if (c.taxaEngajamento != null) metrics.push({ lbl: 'Tx. engajam.', val: fmt.pct(c.taxaEngajamento, 2) });
+    if (c.cpe != null) metrics.push({ lbl: 'CPE', val: fmt.moneyShort(c.cpe) });
+    if (c.conversas != null) metrics.push({ lbl: 'Conversas', val: fmt.num(c.conversas) });
+    if (c.mensagensEnviadas != null) metrics.push({ lbl: 'Mensagens', val: fmt.num(c.mensagensEnviadas) });
+    if (c.mensagensAbertas != null) metrics.push({ lbl: 'Abertas', val: fmt.num(c.mensagensAbertas) });
+    if (c.leads != null) metrics.push({ lbl: 'Leads', val: fmt.num(c.leads) });
+    if (c.cpl != null) metrics.push({ lbl: 'CPL', val: fmt.moneyShort(c.cpl) });
+    if (c.cliques != null) metrics.push({ lbl: 'Cliques', val: fmt.num(c.cliques) });
+
+    return `
+      <div class="campaign-card">
+        <div class="campaign-head">
+          <div>
+            <div class="campaign-name">${c.nome}</div>
+            <div class="campaign-obj">${c.objetivo || '—'}</div>
+          </div>
+          <div class="campaign-tag">${canalNome}</div>
+        </div>
+        <div class="campaign-grid">
+          ${metrics.map(m => `
+            <div class="campaign-metric">
+              <div class="campaign-metric-lbl">${m.lbl}</div>
+              <div class="campaign-metric-val">${m.val}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="page-header">
+      <div class="page-eyebrow">${num} — Tráfego pago · ${canalNome}</div>
+      <div class="page-title">${canalNome}</div>
+      <div class="page-sub">Resumo das ${canal.campanhas.length} ${canal.campanhas.length === 1 ? 'campanha' : 'campanhas'} veiculadas no ${canalNome} em ${month.label}.</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Investimento total</div><div class="kpi-value">${fmt.moneyShort(totalInv)}</div><div class="kpi-delta neutral">${canal.campanhas.length} ${canal.campanhas.length === 1 ? 'campanha' : 'campanhas'}</div></div>
+      <div class="kpi"><div class="kpi-label">Impressões somadas</div><div class="kpi-value">${fmt.numCompact(totalImp)}</div><div class="kpi-delta neutral">Total exibido</div></div>
+      <div class="kpi"><div class="kpi-label">Alcance somado</div><div class="kpi-value">${fmt.numCompact(totalAlc)}</div><div class="kpi-delta neutral">Pessoas únicas</div></div>
+      <div class="kpi"><div class="kpi-label">${totalLeads > 0 ? 'Leads' : 'Conversas / Leads'}</div><div class="kpi-value">${fmt.num(totalLeads || totalConv)}</div><div class="kpi-delta neutral">${totalLeads > 0 && totalInv > 0 ? 'CPL médio ' + fmt.moneyShort(totalInv/totalLeads) : ''}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Evolução de investimento no ${canalNome}</div>
+      <div class="chart-wrap-sm"><canvas id="cTrafego-${canalNome}"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Campanhas do mês</div>
+      ${campaignCards}
+    </div>
+
+    ${month.analises?.trafego ? `
+      <div class="analysis">
+        <div class="analysis-label">Análise do tráfego pago</div>
+        <div class="analysis-text">${month.analises.trafego}</div>
+      </div>` : ''}
+  `;
+}
+
+function attachTrafegoCharts(month, canalNome) {
+  const labels = DATA.meses.map(m => m.labelCurto || m.label);
+  const investData = DATA.meses.map(m => {
+    const c = (m.canais || []).find(c => c.nome === canalNome);
+    if (!c) return 0;
+    return c.campanhas.reduce((s, x) => s + (x.investido || 0), 0);
+  });
+  const alcanceData = DATA.meses.map(m => {
+    const c = (m.canais || []).find(c => c.nome === canalNome);
+    if (!c) return 0;
+    return c.campanhas.reduce((s, x) => s + (x.alcance || 0), 0);
+  });
+  const canvas = document.getElementById('cTrafego-' + canalNome);
+  if (!canvas) return;
+  chartInstances['cTrafego-' + canalNome] = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Investimento (R$)', data: investData, backgroundColor: getCss('--primary'), borderRadius: 6, yAxisID: 'y', maxBarThickness: 50 },
+        { label: 'Alcance', data: alcanceData, type: 'line', borderColor: getCss('--blue'), backgroundColor: 'transparent', tension: 0.35, borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: getCss('--blue'), yAxisID: 'y1' }
+      ]
+    },
+    options: chartDualOpts('R$ ', '')
+  });
+}
+
+// ====== 06 DIRECIONAMENTOS ======
+function renderDirecionamentos(month) {
+  const dirs = month.direcionamentos || [];
+
+  const items = dirs.map((d, i) => `
+    <div class="direcionamento">
+      <div class="direcionamento-title">${String(i+1).padStart(2,'0')} · ${d.titulo}</div>
+      <div class="w5h2-grid">
+        ${d.what ? `<div class="w5h2-item"><div class="w5h2-badge">O que</div><div class="w5h2-text">${d.what}</div></div>` : ''}
+        ${d.why ? `<div class="w5h2-item"><div class="w5h2-badge">Por quê</div><div class="w5h2-text">${d.why}</div></div>` : ''}
+        ${d.where ? `<div class="w5h2-item"><div class="w5h2-badge">Onde</div><div class="w5h2-text">${d.where}</div></div>` : ''}
+        ${d.when ? `<div class="w5h2-item"><div class="w5h2-badge">Quando</div><div class="w5h2-text">${d.when}</div></div>` : ''}
+        ${d.who ? `<div class="w5h2-item"><div class="w5h2-badge">Quem</div><div class="w5h2-text">${d.who}</div></div>` : ''}
+        ${d.how ? `<div class="w5h2-item"><div class="w5h2-badge">Como</div><div class="w5h2-text">${d.how}</div></div>` : ''}
+        ${d.cost ? `<div class="w5h2-item" style="grid-column:1/-1"><div class="w5h2-badge">Quanto</div><div class="w5h2-text">${d.cost}</div></div>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="page-header">
+      <div class="page-eyebrow">06 — Direcionamentos</div>
+      <div class="page-title">Próximas ações</div>
+      <div class="page-sub">Orientações estratégicas para o próximo ciclo, estruturadas em 5W2H.</div>
+    </div>
+    ${items || '<div class="card"><div class="no-data">Nenhum direcionamento cadastrado para este mês.</div></div>'}
+  `;
+}
+
+// ====== 07 CONCLUSÃO ======
+function renderConclusao(month) {
+  const consultoria = DATA.cliente.consultoria || {};
+  const membros = consultoria.membros || [];
+  return `
+    <div class="page-header">
+      <div class="page-eyebrow">07 — Conclusão</div>
+      <div class="page-title">Considerações finais</div>
+      <div class="page-sub">Fechamento do ciclo de ${month.label}.</div>
+    </div>
+
+    <div class="exec-summary">
+      <div class="exec-summary-label">Conclusão do mês</div>
+      <div class="exec-summary-text">${month.conclusao || '—'}</div>
+    </div>
+
+    <div class="signatures">
+      ${membros.map(m => `
+        <div class="signature-card">
+          <div class="signature-name">${m.nome}</div>
+          <div class="signature-role">${m.cargo}</div>
+          <div class="signature-email">${m.email}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ====== 08 EVOLUÇÃO TEMPORAL ======
+function renderEvolucao() {
+  return `
+    <div class="page-header">
+      <div class="page-eyebrow">08 — Comparativo</div>
+      <div class="page-title">Evolução temporal</div>
+      <div class="page-sub">Acompanhamento horizontal de ${DATA.meses.length} ${DATA.meses.length === 1 ? 'mês' : 'meses'} do projeto. Cada gráfico mostra a trajetória de uma família de métricas ao longo do tempo.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Seguidores e crescimento</div>
+      <div class="chart-wrap"><canvas id="cEvolSeg"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Alcance e visualizações</div>
+      <div class="chart-wrap"><canvas id="cEvolAlc"></canvas></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Visitas ao perfil</div>
+        <div class="chart-wrap-sm"><canvas id="cEvolVisitas"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Interações totais</div>
+        <div class="chart-wrap-sm"><canvas id="cEvolInter"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investimento por canal</div>
+      <div class="chart-wrap"><canvas id="cEvolInv"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Cliques no link externo</div>
+      <div class="chart-wrap-sm"><canvas id="cEvolCliques"></canvas></div>
+    </div>
+  `;
+}
+
+function attachEvolucaoCharts() {
+  const labels = DATA.meses.map(m => m.labelCurto || m.label);
+
+  // Seguidores totais + novos (barras + linha)
+  chartInstances.cEvolSeg = new Chart(document.getElementById('cEvolSeg'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Novos seguidores', data: DATA.meses.map(m => m.visaoGeral.novosSeguidores), backgroundColor: getCss('--primary'), borderRadius: 6, yAxisID: 'y', maxBarThickness: 40 },
+        { label: 'Total acumulado', data: DATA.meses.map(m => m.visaoGeral.seguidoresTotal), type: 'line', borderColor: getCss('--blue'), backgroundColor: 'transparent', tension: 0.35, borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: getCss('--blue'), yAxisID: 'y1' }
+      ]
+    },
+    options: chartDualOpts('', '')
+  });
+
+  chartInstances.cEvolAlc = new Chart(document.getElementById('cEvolAlc'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Alcance', data: DATA.meses.map(m => m.visaoGeral.contasAlcancadas), borderColor: getCss('--primary'), backgroundColor: 'rgba(255,214,0,0.06)', tension: 0.35, borderWidth: 2.5, fill: true, pointRadius: 4, pointBackgroundColor: getCss('--primary') },
+        { label: 'Visualizações', data: DATA.meses.map(m => m.visaoGeral.visualizacoes), borderColor: getCss('--blue'), backgroundColor: 'transparent', tension: 0.35, borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: getCss('--blue'), borderDash: [5,3] }
+      ]
+    },
+    options: chartLineOpts(true)
+  });
+
+  chartInstances.cEvolVisitas = new Chart(document.getElementById('cEvolVisitas'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Visitas', data: DATA.meses.map(m => m.visaoGeral.visitasPerfil), backgroundColor: getCss('--primary'), borderRadius: 6, maxBarThickness: 50 }] },
+    options: chartBarOpts()
+  });
+
+  chartInstances.cEvolInter = new Chart(document.getElementById('cEvolInter'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Interações', data: DATA.meses.map(m => m.visaoGeral.interacoes), backgroundColor: getCss('--purple'), borderRadius: 6, maxBarThickness: 50 }] },
+    options: chartBarOpts()
+  });
+
+  // Investimento empilhado por canal
+  const canais = new Set();
+  DATA.meses.forEach(m => (m.canais || []).forEach(c => canais.add(c.nome)));
+  const canaisArr = Array.from(canais);
+  const colors = { 'Instagram': getCss('--primary'), 'LinkedIn': getCss('--blue'), 'TikTok': getCss('--purple'), 'Meta Ads': getCss('--orange') };
+  const datasets = canaisArr.map(canalNome => ({
+    label: canalNome,
+    data: DATA.meses.map(m => {
+      const c = (m.canais || []).find(c => c.nome === canalNome);
+      if (!c) return 0;
+      return c.campanhas.reduce((s, x) => s + (x.investido || 0), 0);
+    }),
+    backgroundColor: colors[canalNome] || getCss('--primary'),
+    borderRadius: 6,
+    maxBarThickness: 50
+  }));
+  chartInstances.cEvolInv = new Chart(document.getElementById('cEvolInv'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: chartStackedOpts('R$ ')
+  });
+
+  chartInstances.cEvolCliques = new Chart(document.getElementById('cEvolCliques'), {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Cliques externos', data: DATA.meses.map(m => m.visaoGeral.cliquesExternos), borderColor: getCss('--primary'), backgroundColor: 'rgba(255,214,0,0.08)', tension: 0.35, fill: true, borderWidth: 2.5, pointRadius: 4, pointBackgroundColor: getCss('--primary') }] },
+    options: chartLineOpts(false)
+  });
+}
+
+/* ============================================================
+   CHART HELPERS
+   ============================================================ */
+function getCss(varName) {
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || '#FFD600';
+}
+
+const commonScales = () => ({
+  x: { ticks: { color: '#777', font: { family: 'DM Sans', size: 11 } }, grid: { display: false } },
+  y: { ticks: { color: '#777', font: { family: 'DM Sans', size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+});
+
+function chartLineOpts(legend) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { intersect: false, mode: 'index' },
+    plugins: {
+      legend: { display: !!legend, labels: { color: '#aaa', font: { family: 'DM Sans', size: 11 }, usePointStyle: true, padding: 14 } },
+      tooltip: { backgroundColor: '#1c1c1c', borderColor: 'rgba(255,255,255,0.12)', borderWidth: 1, padding: 10, titleFont: { family: 'Syne', size: 12 }, bodyFont: { family: 'DM Sans', size: 12 }, titleColor: '#f0f0f0', bodyColor: '#ddd' }
+    },
+    scales: commonScales()
+  };
+}
+function chartBarOpts() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor: '#1c1c1c', borderColor: 'rgba(255,255,255,0.12)', borderWidth: 1, padding: 10, titleColor: '#f0f0f0', bodyColor: '#ddd' }
+    },
+    scales: commonScales()
+  };
+}
+function chartDualOpts(prefix1, prefix2) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { intersect: false, mode: 'index' },
+    plugins: {
+      legend: { display: true, labels: { color: '#aaa', font: { family: 'DM Sans', size: 11 }, usePointStyle: true, padding: 14 } },
+      tooltip: { backgroundColor: '#1c1c1c', borderColor: 'rgba(255,255,255,0.12)', borderWidth: 1, padding: 10, titleColor: '#f0f0f0', bodyColor: '#ddd' }
+    },
+    scales: {
+      x: { ticks: { color: '#777', font: { family: 'DM Sans', size: 11 } }, grid: { display: false } },
+      y: { position: 'left', ticks: { color: '#777', font: { family: 'DM Sans', size: 11 }, callback: v => prefix1 + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true },
+      y1: { position: 'right', ticks: { color: '#777', font: { family: 'DM Sans', size: 11 }, callback: v => prefix2 + v.toLocaleString('pt-BR') }, grid: { display: false }, beginAtZero: true }
+    }
+  };
+}
+function chartStackedOpts(prefix) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, labels: { color: '#aaa', font: { family: 'DM Sans', size: 11 }, usePointStyle: true, padding: 14 } },
+      tooltip: { backgroundColor: '#1c1c1c', borderColor: 'rgba(255,255,255,0.12)', borderWidth: 1, padding: 10, titleColor: '#f0f0f0', bodyColor: '#ddd' }
+    },
+    scales: {
+      x: { stacked: true, ticks: { color: '#777', font: { family: 'DM Sans', size: 11 } }, grid: { display: false } },
+      y: { stacked: true, ticks: { color: '#777', font: { family: 'DM Sans', size: 11 }, callback: v => prefix + v.toLocaleString('pt-BR') }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+    }
+  };
+}
+
+/* ============================================================
+   EDITOR (com senha)
+   ============================================================ */
+
+async function sha256(str) {
+  const buf = new TextEncoder().encode(str);
+  const hash = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function openEditor() {
+  if (!editorAuthed) renderPasswordGate();
+  else renderEditor();
+  document.getElementById('editorModal').classList.add('open');
+}
+function closeEditor() {
+  document.getElementById('editorModal').classList.remove('open');
+}
+
+function renderPasswordGate() {
+  document.getElementById('modalTitle').textContent = 'Modo editor';
+  document.getElementById('modalTabs').style.display = 'none';
+  document.getElementById('modalFooter').style.display = 'none';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="pwd-gate">
+      <div class="pwd-gate-icon">🔒</div>
+      <div class="pwd-gate-title">Acesso restrito</div>
+      <div class="pwd-gate-sub">Digite a senha para editar os dados da dashboard.</div>
+      <div class="pwd-gate-input">
+        <input type="password" id="pwdInput" class="form-input" placeholder="Senha" autofocus>
+      </div>
+      <button class="btn btn-primary" id="pwdSubmit">Entrar</button>
+      <div class="pwd-gate-err" id="pwdErr"></div>
+    </div>
+  `;
+  const input = document.getElementById('pwdInput');
+  const submit = document.getElementById('pwdSubmit');
+  const err = document.getElementById('pwdErr');
+  const tryAuth = async () => {
+    const hash = await sha256(input.value);
+    if (hash === DATA.cliente.senhaHash) {
+      editorAuthed = true;
+      WORKING_DATA = JSON.parse(JSON.stringify(DATA));
+      renderEditor();
+    } else {
+      err.textContent = 'Senha incorreta';
+      input.value = '';
+      input.focus();
+    }
+  };
+  submit.onclick = tryAuth;
+  input.onkeydown = (e) => { if (e.key === 'Enter') tryAuth(); };
+}
+
+function renderEditor() {
+  document.getElementById('modalTitle').textContent = 'Editor de Dados';
+  document.getElementById('modalTabs').style.display = 'flex';
+  document.getElementById('modalFooter').style.display = 'flex';
+
+  document.querySelectorAll('.modal-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === activeTab);
+    t.onclick = () => { activeTab = t.dataset.tab; renderEditor(); };
+  });
+
+  const body = document.getElementById('modalBody');
+  if (activeTab === 'cliente') body.innerHTML = renderEditorCliente();
+  else if (activeTab === 'meses') body.innerHTML = renderEditorMeses();
+  else if (activeTab === 'export') body.innerHTML = renderEditorExport();
+
+  bindEditorEvents();
+}
+
+function renderEditorCliente() {
+  const c = WORKING_DATA.cliente;
+  const consultoria = c.consultoria || { membros: [] };
+  return `
+    <div class="form-section">
+      <div class="form-section-title">Identidade do cliente</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nome do cliente</label>
+          <input class="form-input" data-bind="cliente.nome" value="${escapeHtml(c.nome || '')}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Handle (@)</label>
+          <input class="form-input" data-bind="cliente.handle" value="${escapeHtml(c.handle || '')}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bio</label>
+        <textarea class="form-textarea" data-bind="cliente.bio">${escapeHtml(c.bio || '')}</textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Tema visual</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cor primária</label>
+          <input type="color" class="form-input" data-bind="cliente.tema.corPrimaria" value="${c.tema?.corPrimaria || '#FFD600'}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preview</label>
+          <div style="display:flex;gap:8px;align-items:center;height:38px;">
+            <div style="width:32px;height:32px;border-radius:7px;background:${c.tema?.corPrimaria || '#FFD600'};border:1px solid var(--border-2)"></div>
+            <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:12px">${c.tema?.corPrimaria || '#FFD600'}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Consultoria</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nome da consultoria</label>
+          <input class="form-input" data-bind="cliente.consultoria.nome" value="${escapeHtml(consultoria.nome || '')}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Projeto</label>
+          <input class="form-input" data-bind="cliente.consultoria.projeto" value="${escapeHtml(consultoria.projeto || '')}">
+        </div>
+      </div>
+      <div class="form-section-title" style="margin-top:14px;">
+        Membros da equipe
+        <button class="btn btn-small" id="addMemberBtn">+ Adicionar</button>
+      </div>
+      <div id="membersList">
+        ${(consultoria.membros || []).map((m, i) => `
+          <div class="form-row form-row-3" style="margin-bottom:8px;">
+            <input class="form-input" data-bind="cliente.consultoria.membros.${i}.nome" placeholder="Nome" value="${escapeHtml(m.nome || '')}">
+            <input class="form-input" data-bind="cliente.consultoria.membros.${i}.cargo" placeholder="Cargo" value="${escapeHtml(m.cargo || '')}">
+            <div style="display:flex;gap:6px;">
+              <input class="form-input" data-bind="cliente.consultoria.membros.${i}.email" placeholder="Email" value="${escapeHtml(m.email || '')}" style="flex:1">
+              <button class="btn btn-danger btn-small" data-remove-member="${i}">×</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Senha de acesso ao editor</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Nova senha (opcional)</label>
+          <input class="form-input" type="password" id="newPwdField" placeholder="Deixe vazio para manter">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirmar nova senha</label>
+          <input class="form-input" type="password" id="newPwdConfirm" placeholder="Repita">
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);">A senha é armazenada como hash SHA-256 no arquivo HTML. Senha padrão atual: admin123.</div>
+    </div>
+  `;
+}
+
+function renderEditorMeses() {
+  if (editingMonthId) {
+    return renderEditorMesForm(editingMonthId);
+  }
+
+  return `
+    <div class="form-section">
+      <div class="form-section-title">
+        Meses cadastrados
+        <button class="btn btn-primary btn-small" id="addMonthBtn">+ Adicionar mês</button>
+      </div>
+      <div class="editor-month-list">
+        ${WORKING_DATA.meses.map(m => `
+          <div class="editor-month-item">
+            <div>
+              <div style="font-family:var(--font-display);font-weight:600;font-size:14px;">${m.label}</div>
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-top:2px;">${m.id} · ${m.periodo}</div>
+            </div>
+            <div class="editor-month-actions">
+              <button class="btn btn-small" data-edit-month="${m.id}">Editar</button>
+              <button class="btn btn-danger btn-small" data-delete-month="${m.id}">×</button>
+            </div>
+          </div>
+        `).join('')}
+        ${WORKING_DATA.meses.length === 0 ? '<div class="no-data">Nenhum mês cadastrado ainda.</div>' : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderEditorMesForm(monthId) {
+  const m = WORKING_DATA.meses.find(x => x.id === monthId);
+  if (!m) { editingMonthId = null; return renderEditorMeses(); }
+  const v = m.visaoGeral || {};
+  const t = m.taxas || {};
+  const c = m.conteudo || {};
+  const p = c.publicacoes || {};
+  const r = c.reels || {};
+  const d = c.destaque || {};
+  const a = m.analises || {};
+
+  return `
+    <div style="margin-bottom:14px;">
+      <button class="btn btn-small" id="backToMonthList">← Voltar à lista</button>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Identificação</div>
+      <div class="form-row form-row-3">
+        <div class="form-group">
+          <label class="form-label">ID (ano-mês)</label>
+          <input class="form-input" data-mbind="id" value="${escapeHtml(m.id)}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rótulo</label>
+          <input class="form-input" data-mbind="label" value="${escapeHtml(m.label || '')}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rótulo curto</label>
+          <input class="form-input" data-mbind="labelCurto" value="${escapeHtml(m.labelCurto || '')}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Período</label>
+        <input class="form-input" data-mbind="periodo" value="${escapeHtml(m.periodo || '')}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Resumo executivo</label>
+        <textarea class="form-textarea" data-mbind="resumoExecutivo" rows="4">${escapeHtml(m.resumoExecutivo || '')}</textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Visão geral · números do mês</div>
+      <div class="form-row form-row-4">
+        ${numField('visaoGeral.seguidoresTotal', 'Seguidores totais', v.seguidoresTotal)}
+        ${numField('visaoGeral.novosSeguidores', 'Novos seguidores', v.novosSeguidores)}
+        ${numField('visaoGeral.perdasSeguidores', 'Unfollows', v.perdasSeguidores)}
+        ${numField('visaoGeral.interacoes', 'Interações', v.interacoes)}
+      </div>
+      <div class="form-row form-row-4">
+        ${numField('visaoGeral.contasAlcancadas', 'Contas alcançadas', v.contasAlcancadas)}
+        ${numField('visaoGeral.visualizacoes', 'Visualizações', v.visualizacoes)}
+        ${numField('visaoGeral.visitasPerfil', 'Visitas no perfil', v.visitasPerfil)}
+        ${numField('visaoGeral.cliquesExternos', 'Cliques externos', v.cliquesExternos)}
+      </div>
+      <div class="form-row form-row-3">
+        ${numField('visaoGeral.percSeguidores', '% Seguidores', v.percSeguidores, 0.1)}
+        ${numField('visaoGeral.percNaoSeguidores', '% Não-seguidores', v.percNaoSeguidores, 0.1)}
+        ${numField('taxas.alcance', 'Taxa de alcance (%)', t.alcance, 0.1)}
+      </div>
+      <div class="form-row form-row-3">
+        ${numField('taxas.crescimento', 'Taxa de crescimento (%)', t.crescimento, 0.1)}
+        ${numField('taxas.visualizacoes', 'Taxa de visualizações (%)', t.visualizacoes, 0.1)}
+        <div></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Conteúdo · publicações</div>
+      <div class="form-row form-row-4">
+        ${numField('conteudo.publicacoes.qtd', 'Qtd posts', p.qtd)}
+        ${numField('conteudo.publicacoes.curtidas', 'Curtidas', p.curtidas)}
+        ${numField('conteudo.publicacoes.comentarios', 'Comentários', p.comentarios)}
+        ${numField('conteudo.publicacoes.salvamentos', 'Salvamentos', p.salvamentos)}
+      </div>
+      <div class="form-row form-row-4">
+        ${numField('conteudo.publicacoes.compartilhamentos', 'Compartilham.', p.compartilhamentos)}
+        <div></div><div></div><div></div>
+      </div>
+      <div class="form-section-title" style="margin-top:14px;">Reels</div>
+      <div class="form-row form-row-4">
+        ${numField('conteudo.reels.qtd', 'Qtd reels', r.qtd)}
+        ${numField('conteudo.reels.curtidas', 'Curtidas', r.curtidas)}
+        ${numField('conteudo.reels.comentarios', 'Comentários', r.comentarios)}
+        ${numField('conteudo.reels.salvamentos', 'Salvamentos', r.salvamentos)}
+      </div>
+      <div class="form-row form-row-4">
+        ${numField('conteudo.reels.compartilhamentos', 'Compartilham.', r.compartilhamentos)}
+        <div></div><div></div><div></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">
+        Top posts
+        <button class="btn btn-small" id="addTopPostBtn">+ Adicionar</button>
+      </div>
+      ${(c.topPosts || []).map((tp, i) => `
+        <div class="editor-campaign">
+          <div class="editor-campaign-head">
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">Top ${i+1}</div>
+            <button class="btn btn-danger btn-small" data-remove-toppost="${i}">×</button>
+          </div>
+          <div class="form-row form-row-3">
+            ${numField('conteudo.topPosts.'+i+'.rank', 'Rank', tp.rank)}
+            ${numField('conteudo.topPosts.'+i+'.alcance', 'Alcance', tp.alcance)}
+            ${numField('conteudo.topPosts.'+i+'.curtidas', 'Curtidas', tp.curtidas)}
+          </div>
+          <div class="form-row form-row-3">
+            ${numField('conteudo.topPosts.'+i+'.comentarios', 'Coment', tp.comentarios)}
+            ${numField('conteudo.topPosts.'+i+'.salvamentos', 'Salv', tp.salvamentos)}
+            ${numField('conteudo.topPosts.'+i+'.compartilhamentos', 'Compart', tp.compartilhamentos)}
+          </div>
+        </div>
+      `).join('')}
+
+      <div class="form-section-title" style="margin-top:14px;">Publicação destaque</div>
+      <div class="form-row form-row-3">
+        ${numField('conteudo.destaque.alcance', 'Alcance', d.alcance)}
+        ${numField('conteudo.destaque.curtidas', 'Curtidas', d.curtidas)}
+        ${numField('conteudo.destaque.comentarios', 'Coment', d.comentarios)}
+      </div>
+      <div class="form-row form-row-3">
+        ${numField('conteudo.destaque.salvamentos', 'Salv', d.salvamentos)}
+        ${numField('conteudo.destaque.compartilhamentos', 'Compart', d.compartilhamentos)}
+        <div></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">
+        Canais de tráfego pago
+        <button class="btn btn-small" id="addCanalBtn">+ Canal</button>
+      </div>
+      ${(m.canais || []).map((canal, ci) => `
+        <div class="editor-campaign">
+          <div class="editor-campaign-head">
+            <div style="display:flex;gap:8px;align-items:center;flex:1;">
+              <input class="form-input" style="max-width:200px;" data-mbind="canais.${ci}.nome" value="${escapeHtml(canal.nome || '')}" placeholder="Nome do canal">
+              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">${(canal.campanhas || []).length} campanha(s)</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-small" data-add-campanha="${ci}">+ Campanha</button>
+              <button class="btn btn-danger btn-small" data-remove-canal="${ci}">×</button>
+            </div>
+          </div>
+          ${(canal.campanhas || []).map((camp, idx) => `
+            <div class="editor-campaign" style="margin-top:8px;background:var(--surface);">
+              <div class="editor-campaign-head">
+                <input class="form-input" style="max-width:240px;" data-mbind="canais.${ci}.campanhas.${idx}.nome" value="${escapeHtml(camp.nome || '')}" placeholder="Nome da campanha">
+                <button class="btn btn-danger btn-small" data-remove-campanha="${ci}-${idx}">×</button>
+              </div>
+              <div class="form-row form-row-3">
+                <div class="form-group"><label class="form-label">Objetivo</label><input class="form-input" data-mbind="canais.${ci}.campanhas.${idx}.objetivo" value="${escapeHtml(camp.objetivo || '')}"></div>
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.investido', 'Investido (R$)', camp.investido, 0.01)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.impressoes', 'Impressões', camp.impressoes)}
+              </div>
+              <div class="form-row form-row-4">
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.alcance', 'Alcance', camp.alcance)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.frequencia', 'Frequência', camp.frequencia, 0.01)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.cpm', 'CPM (R$)', camp.cpm, 0.01)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.cpc', 'CPC (R$)', camp.cpc, 0.01)}
+              </div>
+              <div class="form-row form-row-4">
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.ctr', 'CTR (%)', camp.ctr, 0.01)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.engajamentos', 'Engaj.', camp.engajamentos)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.taxaEngajamento', 'Tx. eng. (%)', camp.taxaEngajamento, 0.01)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.cpe', 'CPE (R$)', camp.cpe, 0.01)}
+              </div>
+              <div class="form-row form-row-4">
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.conversas', 'Conversas', camp.conversas)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.leads', 'Leads', camp.leads)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.cpl', 'CPL (R$)', camp.cpl, 0.01)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.cliques', 'Cliques', camp.cliques)}
+              </div>
+              <div class="form-row form-row-3">
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.mensagensEnviadas', 'Mensagens enviadas', camp.mensagensEnviadas)}
+                ${numField('canais.'+ci+'.campanhas.'+idx+'.mensagensAbertas', 'Mensagens abertas', camp.mensagensAbertas)}
+                <div></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `).join('')}
+      ${(m.canais || []).length === 0 ? '<div class="no-data">Nenhum canal adicionado.</div>' : ''}
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Textos de análise</div>
+      <div class="form-group">
+        <label class="form-label">Análise das métricas</label>
+        <textarea class="form-textarea" data-mbind="analises.metricas" rows="3">${escapeHtml(a.metricas || '')}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Análise do conteúdo</label>
+        <textarea class="form-textarea" data-mbind="analises.conteudo" rows="3">${escapeHtml(a.conteudo || '')}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Análise da audiência</label>
+        <textarea class="form-textarea" data-mbind="analises.audiencia" rows="3">${escapeHtml(a.audiencia || '')}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Análise do tráfego pago</label>
+        <textarea class="form-textarea" data-mbind="analises.trafego" rows="3">${escapeHtml(a.trafego || '')}</textarea>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">
+        Direcionamentos (5W2H)
+        <button class="btn btn-small" id="addDirBtn">+ Adicionar</button>
+      </div>
+      ${(m.direcionamentos || []).map((dir, di) => `
+        <div class="editor-campaign">
+          <div class="editor-campaign-head">
+            <input class="form-input" style="max-width:300px;" data-mbind="direcionamentos.${di}.titulo" value="${escapeHtml(dir.titulo || '')}" placeholder="Título do direcionamento">
+            <button class="btn btn-danger btn-small" data-remove-dir="${di}">×</button>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">O que</label><textarea class="form-textarea" rows="2" data-mbind="direcionamentos.${di}.what">${escapeHtml(dir.what || '')}</textarea></div>
+            <div class="form-group"><label class="form-label">Por quê</label><textarea class="form-textarea" rows="2" data-mbind="direcionamentos.${di}.why">${escapeHtml(dir.why || '')}</textarea></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Onde</label><textarea class="form-textarea" rows="2" data-mbind="direcionamentos.${di}.where">${escapeHtml(dir.where || '')}</textarea></div>
+            <div class="form-group"><label class="form-label">Quando</label><textarea class="form-textarea" rows="2" data-mbind="direcionamentos.${di}.when">${escapeHtml(dir.when || '')}</textarea></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Quem</label><textarea class="form-textarea" rows="2" data-mbind="direcionamentos.${di}.who">${escapeHtml(dir.who || '')}</textarea></div>
+            <div class="form-group"><label class="form-label">Como</label><textarea class="form-textarea" rows="2" data-mbind="direcionamentos.${di}.how">${escapeHtml(dir.how || '')}</textarea></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quanto / custo</label>
+            <input class="form-input" data-mbind="direcionamentos.${di}.cost" value="${escapeHtml(dir.cost || '')}">
+          </div>
+        </div>
+      `).join('')}
+      ${(m.direcionamentos || []).length === 0 ? '<div class="no-data">Nenhum direcionamento.</div>' : ''}
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">Conclusão</div>
+      <textarea class="form-textarea" data-mbind="conclusao" rows="4">${escapeHtml(m.conclusao || '')}</textarea>
+    </div>
+  `;
+}
+
+function renderEditorExport() {
+  return `
+    <div class="form-section">
+      <div class="form-section-title">Exportar dados</div>
+      <div style="color:var(--text-muted);font-size:13px;margin-bottom:14px;line-height:1.6;">
+        Gere um arquivo para enviar ao cliente ou salvar como backup do projeto.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-primary" id="exportHtmlBtn">⬇ Baixar HTML pronto para enviar ao cliente</button>
+        <button class="btn" id="exportJsonBtn">⬇ Baixar JSON (backup dos dados)</button>
+      </div>
+      <div style="color:var(--text-faint);font-size:11px;margin-top:14px;font-family:var(--font-mono);line-height:1.6;">
+        O HTML é auto-suficiente: contém os dados embutidos e roda offline em qualquer navegador.<br>
+        O JSON pode ser importado novamente abaixo.
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Importar JSON</div>
+      <div style="color:var(--text-muted);font-size:13px;margin-bottom:10px;">
+        Carregue um JSON previamente exportado. Isso vai substituir todos os dados atuais (após confirmação).
+      </div>
+      <input type="file" accept="application/json" id="importJsonInput" class="form-input">
+    </div>
+  `;
+}
+
+function numField(bind, label, val, step) {
+  const stepAttr = step ? ` step="${step}"` : '';
+  const v = val == null ? '' : val;
+  return `
+    <div class="form-group">
+      <label class="form-label">${label}</label>
+      <input class="form-input" type="number"${stepAttr} data-mbind="${bind}" value="${v}" placeholder="—">
+    </div>
+  `;
+}
+
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* ============================================================
+   BINDING / EVENT WIRING DO EDITOR
+   ============================================================ */
+function setNestedValue(obj, path, value) {
+  const parts = path.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const k = parts[i];
+    if (cur[k] == null || typeof cur[k] !== 'object') cur[k] = isNaN(+parts[i+1]) ? {} : [];
+    cur = cur[k];
+  }
+  cur[parts[parts.length - 1]] = value;
+}
+
+function bindEditorEvents() {
+  // Inputs gerais (data-bind para cliente, data-mbind para mês ativo)
+  document.querySelectorAll('[data-bind]').forEach(input => {
+    input.oninput = () => {
+      let val = input.value;
+      if (input.type === 'number') val = val === '' ? null : Number(val);
+      setNestedValue(WORKING_DATA, input.dataset.bind, val);
+      // Live preview de cor
+      if (input.dataset.bind === 'cliente.tema.corPrimaria') {
+        document.documentElement.style.setProperty('--primary', val);
+        const swatches = document.querySelectorAll('.form-section [style*="border-radius:7px"]');
+        if (swatches[0]) swatches[0].style.background = val;
+      }
+    };
+  });
+
+  document.querySelectorAll('[data-mbind]').forEach(input => {
+    input.oninput = () => {
+      let val = input.value;
+      if (input.type === 'number') val = val === '' ? null : Number(val);
+      const month = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+      if (!month) return;
+      setNestedValue(month, input.dataset.mbind, val);
+    };
+  });
+
+  // Add member
+  const addMember = document.getElementById('addMemberBtn');
+  if (addMember) addMember.onclick = () => {
+    if (!WORKING_DATA.cliente.consultoria) WORKING_DATA.cliente.consultoria = { membros: [] };
+    if (!WORKING_DATA.cliente.consultoria.membros) WORKING_DATA.cliente.consultoria.membros = [];
+    WORKING_DATA.cliente.consultoria.membros.push({ nome: '', cargo: '', email: '' });
+    renderEditor();
+  };
+  document.querySelectorAll('[data-remove-member]').forEach(b => {
+    b.onclick = () => {
+      WORKING_DATA.cliente.consultoria.membros.splice(+b.dataset.removeMember, 1);
+      renderEditor();
+    };
+  });
+
+  // Meses
+  const addMonth = document.getElementById('addMonthBtn');
+  if (addMonth) addMonth.onclick = () => {
+    const newId = 'novo-' + Date.now();
+    WORKING_DATA.meses.push({
+      id: newId, label: 'Novo mês', labelCurto: 'Novo', periodo: '',
+      resumoExecutivo: '',
+      visaoGeral: { seguidoresTotal: null, novosSeguidores: null, perdasSeguidores: null, contasAlcancadas: null, visualizacoes: null, interacoes: null, visitasPerfil: null, cliquesExternos: null, percSeguidores: null, percNaoSeguidores: null },
+      taxas: { crescimento: null, visualizacoes: null, alcance: null },
+      conteudo: { publicacoes: {}, reels: {}, topPosts: [], destaque: {} },
+      canais: [],
+      analises: {},
+      direcionamentos: [],
+      conclusao: ''
+    });
+    editingMonthId = newId;
+    renderEditor();
+  };
+  document.querySelectorAll('[data-edit-month]').forEach(b => {
+    b.onclick = () => { editingMonthId = b.dataset.editMonth; renderEditor(); };
+  });
+  document.querySelectorAll('[data-delete-month]').forEach(b => {
+    b.onclick = () => {
+      if (!confirm('Excluir este mês? A ação só vira definitiva ao salvar.')) return;
+      WORKING_DATA.meses = WORKING_DATA.meses.filter(m => m.id !== b.dataset.deleteMonth);
+      renderEditor();
+    };
+  });
+  const back = document.getElementById('backToMonthList');
+  if (back) back.onclick = () => { editingMonthId = null; renderEditor(); };
+
+  // Top posts
+  const addTop = document.getElementById('addTopPostBtn');
+  if (addTop) addTop.onclick = () => {
+    const m = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+    if (!m.conteudo) m.conteudo = {};
+    if (!m.conteudo.topPosts) m.conteudo.topPosts = [];
+    m.conteudo.topPosts.push({ rank: m.conteudo.topPosts.length + 1, alcance: null, curtidas: null, comentarios: null, salvamentos: null, compartilhamentos: null });
+    renderEditor();
+  };
+  document.querySelectorAll('[data-remove-toppost]').forEach(b => {
+    b.onclick = () => {
+      const m = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+      m.conteudo.topPosts.splice(+b.dataset.removeToppost, 1);
+      renderEditor();
+    };
+  });
+
+  // Canais
+  const addCanal = document.getElementById('addCanalBtn');
+  if (addCanal) addCanal.onclick = () => {
+    const m = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+    if (!m.canais) m.canais = [];
+    const nome = prompt('Nome do canal (ex: Instagram, LinkedIn, TikTok)');
+    if (!nome) return;
+    m.canais.push({ nome, campanhas: [] });
+    renderEditor();
+  };
+  document.querySelectorAll('[data-remove-canal]').forEach(b => {
+    b.onclick = () => {
+      const m = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+      m.canais.splice(+b.dataset.removeCanal, 1);
+      renderEditor();
+    };
+  });
+  document.querySelectorAll('[data-add-campanha]').forEach(b => {
+    b.onclick = () => {
+      const m = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+      const ci = +b.dataset.addCampanha;
+      if (!m.canais[ci].campanhas) m.canais[ci].campanhas = [];
+      m.canais[ci].campanhas.push({ nome: 'Nova campanha', objetivo: '', impressoes: null, alcance: null, investido: null });
+      renderEditor();
+    };
+  });
+  document.querySelectorAll('[data-remove-campanha]').forEach(b => {
+    b.onclick = () => {
+      const [ci, idx] = b.dataset.removeCampanha.split('-').map(Number);
+      const m = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+      m.canais[ci].campanhas.splice(idx, 1);
+      renderEditor();
+    };
+  });
+
+  // Direcionamentos
+  const addDir = document.getElementById('addDirBtn');
+  if (addDir) addDir.onclick = () => {
+    const m = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+    if (!m.direcionamentos) m.direcionamentos = [];
+    m.direcionamentos.push({ titulo: 'Novo direcionamento', what: '', why: '', where: '', when: '', who: '', how: '', cost: '' });
+    renderEditor();
+  };
+  document.querySelectorAll('[data-remove-dir]').forEach(b => {
+    b.onclick = () => {
+      const m = WORKING_DATA.meses.find(x => x.id === editingMonthId);
+      m.direcionamentos.splice(+b.dataset.removeDir, 1);
+      renderEditor();
+    };
+  });
+
+  // Export / Import
+  const expHtml = document.getElementById('exportHtmlBtn');
+  if (expHtml) expHtml.onclick = exportHtml;
+  const expJson = document.getElementById('exportJsonBtn');
+  if (expJson) expJson.onclick = exportJson;
+  const impInput = document.getElementById('importJsonInput');
+  if (impInput) impInput.onchange = importJson;
+}
+
+/* ============================================================
+   SALVAR / RESET
+   ============================================================ */
+async function saveChanges() {
+  // Trata senha nova se fornecida
+  const newPwd = document.getElementById('newPwdField');
+  const newPwdC = document.getElementById('newPwdConfirm');
+  if (newPwd && newPwd.value) {
+    if (newPwd.value !== (newPwdC?.value || '')) {
+      showToast('As senhas não conferem.', 'error');
+      return;
+    }
+    WORKING_DATA.cliente.senhaHash = await sha256(newPwd.value);
+  }
+  DATA = JSON.parse(JSON.stringify(WORKING_DATA));
+  saveDraft(DATA);
+  applyTheme();
+  renderBrand();
+  renderMonthChips();
+  renderNav();
+  renderCurrentSection();
+  showToast('Alterações salvas. Use "Exportar HTML" para gerar o arquivo final.', 'success');
+}
+
+function resetDraft() {
+  if (!confirm('Restaurar a versão original embutida no HTML? Todas as alterações não exportadas serão perdidas.')) return;
+  clearDraft();
+  DATA = JSON.parse(document.getElementById('dashboard-data').textContent);
+  WORKING_DATA = JSON.parse(JSON.stringify(DATA));
+  applyTheme();
+  renderBrand();
+  renderMonthChips();
+  renderNav();
+  renderCurrentSection();
+  renderEditor();
+  showToast('Versão original restaurada.', 'success');
+}
+
+/* ============================================================
+   EXPORTAÇÃO
+   ============================================================ */
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function exportJson() {
+  const json = JSON.stringify(DATA, null, 2);
+  const cliente = (DATA.cliente.nome || 'cliente').toLowerCase().replace(/\s+/g, '-');
+  downloadFile(`dashboard-${cliente}-${new Date().toISOString().slice(0,10)}.json`, json, 'application/json');
+}
+
+function exportHtml() {
+  // Pega o HTML atual da página e substitui o bloco de dados pelo DATA salvo
+  const html = document.documentElement.outerHTML;
+  const newJson = JSON.stringify(DATA, null, 2);
+  // Substitui o conteúdo do script data por DATA novo
+  const replaced = html.replace(
+    /(<script id="dashboard-data" type="application\/json">)([\s\S]*?)(<\/script>)/,
+    `$1\n${newJson}\n$3`
+  );
+  const finalHtml = '<!DOCTYPE html>\n' + replaced;
+  const cliente = (DATA.cliente.nome || 'cliente').toLowerCase().replace(/\s+/g, '-');
+  downloadFile(`dashboard-${cliente}-${new Date().toISOString().slice(0,10)}.html`, finalHtml, 'text/html');
+  showToast('HTML exportado. Envie esse arquivo ao cliente.', 'success');
+}
+
+function importJson(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const obj = JSON.parse(ev.target.result);
+      if (!obj.cliente || !Array.isArray(obj.meses)) throw new Error('Estrutura inválida');
+      if (!confirm('Substituir todos os dados atuais pelos do JSON importado?')) return;
+      WORKING_DATA = obj;
+      DATA = JSON.parse(JSON.stringify(obj));
+      saveDraft(DATA);
+      applyTheme();
+      renderBrand();
+      renderMonthChips();
+      renderNav();
+      renderCurrentSection();
+      renderEditor();
+      showToast('Dados importados com sucesso.', 'success');
+    } catch (err) {
+      showToast('Arquivo inválido: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+let toastTimer = null;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, 3500);
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.getElementById('openEditorBtn').onclick = openEditor;
+document.getElementById('modalCloseBtn').onclick = closeEditor;
+document.getElementById('editorModal').onclick = (e) => {
+  if (e.target.id === 'editorModal') closeEditor();
+};
+document.getElementById('saveBtn').onclick = saveChanges;
+document.getElementById('resetBtn').onclick = resetDraft;
+
+applyTheme();
+renderBrand();
+renderMonthChips();
+renderNav();
+renderCurrentSection();
+</script>
+</body>
+</html>
